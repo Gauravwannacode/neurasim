@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Data } from "plotly.js";
+import { inputShade } from "../../lib/colors";
 import Plot, { GROUP_PALETTE, baseLayout } from "./Plot";
 import { useSimStore } from "../../lib/simStore";
 
@@ -10,7 +11,7 @@ export function useGroupColors() {
     let popIndex = 0;
     let inIndex = 0;
     for (const g of meta?.groups ?? []) {
-      out[g.id] = g.kind === "input" ? ["#c98500", "#a87420", "#e0a33a"][inIndex++ % 3] : GROUP_PALETTE[(popIndex++ % (GROUP_PALETTE.length - 1)) + 1];
+      out[g.id] = g.kind === "input" ? inputShade(inIndex++) : GROUP_PALETTE[(popIndex++ % (GROUP_PALETTE.length - 1)) + 1];
     }
     return out;
   }, [meta]);

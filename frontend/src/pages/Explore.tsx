@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Data } from "plotly.js";
 import Plot, { GROUP_PALETTE, baseLayout } from "../components/viz/Plot";
 import { NumberField, SelectField } from "../components/builder/fields";
+import { inputShade } from "../lib/colors";
 import { postSSE } from "../lib/api";
 import { useNetworkStore } from "../lib/store";
 import { useSimStore, type PinnedRun, type SimMeta } from "../lib/simStore";
@@ -125,9 +126,10 @@ function Sweep() {
 
 function raster(run: { meta: SimMeta; spikes: Record<string, { t: number[]; id: number[] }> }): Data[] {
   let pop = 0;
+  let inp = 0;
   return run.meta.groups.map((g) => ({
     type: "scattergl", mode: "markers", name: g.label, x: run.spikes[g.id]?.t ?? [], y: run.spikes[g.id]?.id ?? [],
-    marker: { size: 3, color: g.kind === "input" ? GROUP_PALETTE[0] : GROUP_PALETTE[(pop++ % 6) + 1] },
+    marker: { size: 3, color: g.kind === "input" ? inputShade(inp++) : GROUP_PALETTE[(pop++ % 6) + 1] },
     hovertemplate: `${g.label}<br>%{x:.1f} ms<extra></extra>`,
   }));
 }

@@ -6,6 +6,7 @@ import { FilesArt, LearnArt, LiveArt, SeedArt, SpaceArt, WireArt } from "../comp
 import NeuronScope from "../components/fx/NeuronScope";
 import { BRAINBOW, CountUp, Magnetic, MiniRaster, ScrollWords, Spotlight, type Preview } from "../components/fx/fx";
 import { prefersReducedMotion, setMotion } from "../lib/motion";
+import { inputShade } from "../lib/colors";
 import previews from "../data/presetPreviews.json";
 import bench from "../data/benchmarkSummary.json";
 
@@ -74,6 +75,7 @@ function Hero() {
 function CircuitCard({ c, i }: { c: (typeof CIRCUITS)[number]; i: number }) {
   const preview = (previews as Preview[]).find((p) => p.id === c.id)!;
   let pop = 0;
+  let inp = 0;
   return (
     <div className="md:sticky" style={{ top: `${84 + i * 16}px` }}>
       <Spotlight glow={c.color} className="mb-6 grid min-h-[420px] overflow-hidden rounded-[32px] border border-ink-700 bg-ink-900 shadow-[0_-24px_60px_-20px_rgba(0,0,0,0.9)] md:grid-cols-[5fr_7fr]">
@@ -83,7 +85,7 @@ function CircuitCard({ c, i }: { c: (typeof CIRCUITS)[number]; i: number }) {
           <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-400">
             {preview.groups.map((g) => (
               <li key={g.label} className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ background: g.kind === "input" ? "#f6b73c" : BRAINBOW[pop++ % BRAINBOW.length] }} />
+                <span className="h-2 w-2 rounded-full" style={{ background: g.kind === "input" ? inputShade(inp++) : BRAINBOW[pop++ % BRAINBOW.length] }} />
                 {g.label}
               </li>
             ))}

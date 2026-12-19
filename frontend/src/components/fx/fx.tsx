@@ -1,6 +1,7 @@
 /** Small original motion components shared by the site and the app. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { animate, motion, useInView, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { inputShade } from "../../lib/colors";
 import { prefersReducedMotion } from "../../lib/motion";
 
 /** Card lit by a soft light that follows the cursor. */
@@ -81,7 +82,6 @@ export interface Preview {
 }
 
 export const BRAINBOW = ["#8f7bf0", "#22c3a6", "#ff6a4d", "#5ea3f0", "#ec5fa6", "#a9c43a"];
-const INPUT_COLOR = "#f6b73c";
 
 /** Canvas replay of a recorded simulation: a playhead sweeps and spikes flash as it passes. */
 export function MiniRaster({ preview, className, seconds = 6 }: { preview: Preview; className?: string; seconds?: number }) {
@@ -92,7 +92,8 @@ export function MiniRaster({ preview, className, seconds = 6 }: { preview: Previ
     const ctx = canvas.getContext("2d")!;
     const still = prefersReducedMotion();
     let pop = 0;
-    const groups = preview.groups.map((g) => ({ ...g, color: g.kind === "input" ? INPUT_COLOR : BRAINBOW[pop++ % BRAINBOW.length] }));
+    let inp = 0;
+    const groups = preview.groups.map((g) => ({ ...g, color: g.kind === "input" ? inputShade(inp++) : BRAINBOW[pop++ % BRAINBOW.length] }));
     let raf = 0;
     let visible = false;
     let t0 = performance.now();

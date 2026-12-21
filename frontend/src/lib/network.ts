@@ -19,9 +19,9 @@ export const MODEL_LABELS: Record<NeuronModel, string> = {
 };
 
 export const MODEL_COLORS: Record<NeuronModel, string> = {
-  lif: "#ff6a4d",
-  izhikevich: "#8f7bf0",
-  hh: "#22c3a6",
+  lif: "rgb(var(--coral))",
+  izhikevich: "rgb(var(--violet-500))",
+  hh: "rgb(var(--teal-400))",
 };
 
 const position = z.object({ x: z.number(), y: z.number() });

@@ -1,7 +1,8 @@
 /** Small original motion components shared by the site and the app. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { animate, motion, useInView, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import { inputShade } from "../../lib/colors";
+import { BRAINBOW_VARS, inputHex } from "../../lib/colors";
+import { tok, useTheme } from "../../lib/theme";
 import { prefersReducedMotion } from "../../lib/motion";
 
 /** Card lit by a soft light that follows the cursor. */
@@ -81,11 +82,12 @@ export interface Preview {
   groups: { label: string; kind: string; offset: number; n: number; pts: number[][] }[];
 }
 
-export const BRAINBOW = ["#8f7bf0", "#22c3a6", "#ff6a4d", "#5ea3f0", "#ec5fa6", "#a9c43a"];
+export const BRAINBOW = BRAINBOW_VARS.map((v) => `rgb(var(--${v}))`);
 
 /** Canvas replay of a recorded simulation: a playhead sweeps and spikes flash as it passes. */
 export function MiniRaster({ preview, className, seconds = 6 }: { preview: Preview; className?: string; seconds?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -93,7 +95,7 @@ export function MiniRaster({ preview, className, seconds = 6 }: { preview: Previ
     const still = prefersReducedMotion();
     let pop = 0;
     let inp = 0;
-    const groups = preview.groups.map((g) => ({ ...g, color: g.kind === "input" ? inputShade(inp++) : BRAINBOW[pop++ % BRAINBOW.length] }));
+    const groups = preview.groups.map((g) => ({ ...g, color: g.kind === "input" ? inputHex(inp++) : tok(BRAINBOW_VARS[pop++ % BRAINBOW_VARS.length]) }));
     let raf = 0;
     let visible = false;
     let t0 = performance.now();
@@ -158,7 +160,8 @@ export function MiniRaster({ preview, className, seconds = 6 }: { preview: Previ
     io.observe(canvas);
     if (!still) raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, [preview, seconds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preview, seconds, theme]);
 
   return <canvas ref={ref} className={className} role="img" aria-label="Spike raster of a real simulation run" />;
 }

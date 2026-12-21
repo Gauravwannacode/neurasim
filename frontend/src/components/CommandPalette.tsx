@@ -5,6 +5,7 @@ import { MODEL_LABELS, NEURON_MODELS, INPUT_KINDS, INPUT_LABELS, makeInput, make
 import { prefersReducedMotion, setMotion } from "../lib/motion";
 import { useNetworkStore } from "../lib/store";
 import { useHistory } from "../lib/history";
+import { MODE_LABELS, useThemeStore, type ThemeMode } from "../lib/theme";
 import { useSimStore } from "../lib/simStore";
 
 interface Command { group: string; label: string; run: () => void }
@@ -51,6 +52,7 @@ export default function CommandPalette({ open, setOpen }: { open: boolean; setOp
       { group: "Build", label: "Redo", run: () => useHistory.getState().redo() },
       { group: "Build", label: "Start over from the starter network", run: () => { navigate("/builder"); store().setNetwork(starterNetwork()); } },
       ...[["Builder", "/builder"], ["Dashboard", "/dashboard"], ["Explore", "/explore"], ["Circuits", "/presets"], ["Benchmark", "/benchmark"], ["Home page", "/"]].map(([l, to]) => ({ group: "Go to", label: l, run: () => navigate(to) })),
+      ...(["auto", "forest", "brainbow"] as ThemeMode[]).map((m) => ({ group: "Settings", label: `Theme: ${MODE_LABELS[m]}`, run: () => useThemeStore.getState().setMode(m) })),
       { group: "Settings", label: prefersReducedMotion() ? "Turn motion on" : "Turn motion off", run: () => setMotion(prefersReducedMotion()) },
     ];
   }, [navigate]);

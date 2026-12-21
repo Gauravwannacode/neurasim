@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { makeCell, type CellKind } from "../../lib/spiking";
+import { tok, useTheme } from "../../lib/theme";
 
 const KINDS: { id: CellKind; label: string; color: string; note: string; start: number }[] = [
-  { id: "lif", label: "Integrate-and-fire", color: "#ff6a4d", note: "The simplest neuron that spikes: charge up, cross the line, reset.", start: 20 },
-  { id: "izhikevich", label: "Izhikevich", color: "#8f7bf0", note: "Two equations that reproduce most firing patterns seen in cortex.", start: 10 },
-  { id: "hh", label: "Hodgkin-Huxley", color: "#22c3a6", note: "Real ion channels. Nobody programs the spike; it emerges.", start: 10 },
+  { id: "lif", label: "Integrate-and-fire", color: "coral", note: "The simplest neuron that spikes: charge up, cross the line, reset.", start: 20 },
+  { id: "izhikevich", label: "Izhikevich", color: "violet-500", note: "Two equations that reproduce most firing patterns seen in cortex.", start: 10 },
+  { id: "hh", label: "Hodgkin-Huxley", color: "teal-400", note: "Real ion channels. Nobody programs the spike; it emerges.", start: 10 },
 ];
 const WINDOW = 240; // ms on screen
 
@@ -18,6 +19,7 @@ export default function NeuronScope() {
   const kick = useRef(0);
   input.current = current;
   const spec = KINDS.find((k) => k.id === kind)!;
+  const theme = useTheme();
   const { max, unit } = makeCell(kind);
 
   useEffect(() => {
@@ -59,11 +61,12 @@ export default function NeuronScope() {
       ctx.clearRect(0, 0, w, h);
       const y = (v: number) => h * 0.08 + ((45 - v) / 130) * h * 0.84;
       const x = (at: number) => w - 18 - ((t - at) / WINDOW) * (w - 18);
-      ctx.strokeStyle = "#817989";
+      ctx.strokeStyle = tok("muted");
       ctx.setLineDash([3, 6]);
       ctx.beginPath(); ctx.moveTo(0, y(cell.threshold)); ctx.lineTo(w, y(cell.threshold)); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.strokeStyle = spec.color;
+      const line = tok(spec.color);
+      ctx.strokeStyle = line;
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -71,15 +74,15 @@ export default function NeuronScope() {
       ctx.stroke();
       const tag = `threshold ${cell.threshold} mV`;
       ctx.font = "12px 'JetBrains Mono', monospace";
-      ctx.fillStyle = "#100e17";
+      ctx.fillStyle = tok("ink-900");
       ctx.fillRect(10, y(cell.threshold) - 9, ctx.measureText(tag).width + 12, 18);
-      ctx.fillStyle = "#cbc4c6";
+      ctx.fillStyle = tok("slate-300");
       ctx.fillText(tag, 16, y(cell.threshold) + 4);
       flash *= 0.9;
       const head = trace[trace.length - 1];
       if (head) {
-        ctx.fillStyle = spec.color;
-        ctx.shadowColor = spec.color;
+        ctx.fillStyle = line;
+        ctx.shadowColor = line;
         ctx.shadowBlur = 8 + flash * 40;
         ctx.beginPath(); ctx.arc(x(head.t), y(head.v), 5 + flash * 7, 0, Math.PI * 2); ctx.fill();
         ctx.shadowBlur = 0;
@@ -89,7 +92,7 @@ export default function NeuronScope() {
     io.observe(canvas);
     raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, [kind, spec.color]);
+  }, [kind, spec.color, theme]);
 
   return (
     <div className="overflow-hidden rounded-[28px] border border-ink-700 bg-ink-900">
@@ -102,7 +105,7 @@ export default function NeuronScope() {
             className={`btn ${k.id === kind ? "bg-ink-700 text-bone" : "text-slate-400 hover:text-slate-200"}`}
             onClick={() => { setKind(k.id); setCurrent(k.start); }}
           >
-            <span className="h-2 w-2 rounded-full" style={{ background: k.color }} /> {k.label}
+            <span className="h-2 w-2 rounded-full" style={{ background: `rgb(var(--${k.color}))` }} /> {k.label}
           </button>
         ))}
       </div>
@@ -113,7 +116,7 @@ export default function NeuronScope() {
             <span>Input current</span>
             <span className="font-mono text-slate-400">{current.toFixed(1)} {unit}</span>
           </span>
-          <input type="range" min={0} max={max} step={0.1} value={current} onChange={(e) => setCurrent(Number(e.target.value))} className="w-full" style={{ accentColor: spec.color }} />
+          <input type="range" min={0} max={max} step={0.1} value={current} onChange={(e) => setCurrent(Number(e.target.value))} className="w-full" style={{ accentColor: `rgb(var(--${spec.color}))` }} />
         </label>
         <div className="flex items-end gap-4">
           <div className="w-24 text-right">

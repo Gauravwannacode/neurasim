@@ -2,6 +2,134 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme variables ("r g b"), generated from one table. Brainbow is the dark default. */
+:root, [data-theme="brainbow"] {
+  --ink-950: 8 7 12;
+  --ink-900: 16 14 23;
+  --ink-800: 23 20 31;
+  --ink-700: 35 31 46;
+  --ink-600: 56 50 67;
+  --bone: 243 238 230;
+  --slate-100: 243 238 230;
+  --slate-200: 230 224 216;
+  --slate-300: 203 196 198;
+  --slate-400: 163 155 168;
+  --slate-500: 129 121 137;
+  --slate-600: 93 86 102;
+  --sky-300: 255 179 159;
+  --sky-400: 255 138 107;
+  --sky-500: 255 106 77;
+  --coral: 255 106 77;
+  --gold: 246 183 60;
+  --violet-300: 185 172 255;
+  --violet-400: 159 143 248;
+  --violet-500: 143 123 240;
+  --teal-300: 95 220 195;
+  --teal-400: 34 195 166;
+  --rosy: 236 95 166;
+  --azure: 94 163 240;
+  --lime: 169 196 58;
+  --amber-200: 253 230 138;
+  --amber-300: 252 211 77;
+  --amber-400: 251 191 36;
+  --amber-500: 245 158 11;
+  --rose-200: 254 205 211;
+  --rose-300: 253 164 175;
+  --rose-400: 251 113 133;
+  --rose-500: 244 63 94;
+  --emerald-300: 110 231 183;
+  --fuchsia-300: 240 171 252;
+  --white: 255 255 255;
+  --s1: 143 123 240;
+  --s2: 31 159 135;
+  --s3: 224 86 60;
+  --s4: 57 135 229;
+  --s5: 213 81 129;
+  --s6: 127 154 31;
+  --in0: 232 194 122;
+  --in1: 201 133 0;
+  --in2: 138 90 0;
+  --muted: 129 121 137;
+  --grid: 29 25 38;
+  --axis: 56 50 67;
+  --chart-text: 163 155 168;
+  --exc: 255 106 77;
+  --inh: 94 163 240;
+  --heat0: 16 14 23;
+  --heat1: 90 42 34;
+  --heat2: 196 81 58;
+  --heat3: 255 194 176;
+  --dots: 43 38 55;
+  --scrim: 4 3 8;
+  --logo-tile: 23 20 31;
+  --logo-branch: 243 238 230;
+  --logo-leaf: 169 196 58;
+  --logo-root: 255 106 77;
+}
+[data-theme="forest"] {
+  --logo-tile: 223 232 211;
+  --logo-branch: 47 93 58;
+  --logo-leaf: 111 154 75;
+  --logo-root: 200 116 44;
+  --ink-950: 238 243 232;
+  --ink-900: 249 251 245;
+  --ink-800: 231 237 223;
+  --ink-700: 211 220 201;
+  --ink-600: 179 193 166;
+  --bone: 20 36 26;
+  --slate-100: 20 36 26;
+  --slate-200: 32 50 38;
+  --slate-300: 49 69 56;
+  --slate-400: 74 93 79;
+  --slate-500: 91 108 94;
+  --slate-600: 123 138 124;
+  --sky-300: 36 86 47;
+  --sky-400: 53 111 68;
+  --sky-500: 47 107 63;
+  --coral: 192 86 47;
+  --gold: 176 125 26;
+  --violet-300: 94 63 138;
+  --violet-400: 109 71 160;
+  --violet-500: 123 79 168;
+  --teal-300: 11 110 91;
+  --teal-400: 15 138 114;
+  --rosy: 176 74 117;
+  --azure: 47 106 168;
+  --lime: 79 125 31;
+  --amber-200: 107 69 0;
+  --amber-300: 125 82 0;
+  --amber-400: 168 111 0;
+  --amber-500: 201 138 18;
+  --rose-200: 127 29 43;
+  --rose-300: 150 42 54;
+  --rose-400: 194 65 78;
+  --rose-500: 184 50 63;
+  --emerald-300: 45 106 62;
+  --fuchsia-300: 132 57 138;
+  --white: 20 36 26;
+  --s1: 123 79 168;
+  --s2: 15 138 114;
+  --s3: 192 86 47;
+  --s4: 47 106 168;
+  --s5: 176 74 117;
+  --s6: 79 125 31;
+  --in0: 192 132 8;
+  --in1: 143 74 36;
+  --in2: 29 127 153;
+  --muted: 123 138 124;
+  --grid: 227 233 218;
+  --axis: 179 193 166;
+  --chart-text: 74 93 79;
+  --exc: 192 86 47;
+  --inh: 47 106 168;
+  --heat0: 249 251 245;
+  --heat1: 207 226 195;
+  --heat2: 111 163 106;
+  --heat3: 31 90 51;
+  --dots: 201 212 189;
+  --scrim: 29 42 32;
+}
+
 @layer components {
   .panel { @apply rounded-2xl border border-ink-700 bg-ink-900; }
   .btn { @apply inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed; }
@@ -16,12 +144,18 @@
 }
 
 html, body, #root { height: 100%; }
-html { color-scheme: dark; background: #08070c; scrollbar-color: #383243 transparent; }
+html { background: rgb(var(--ink-950)); scrollbar-color: rgb(var(--ink-600)) transparent; }
 body { @apply bg-ink-950 font-sans text-slate-200 antialiased; }
-::selection { background: #ff6a4d; color: #08070c; }
-:focus-visible { outline: 2px solid #ff8a6b; outline-offset: 2px; }
+::selection { background: rgb(var(--sky-500)); color: rgb(var(--ink-950)); }
+:focus-visible { outline: 2px solid rgb(var(--sky-400)); outline-offset: 2px; }
 .react-flow__attribution { display: none; }
-.react-flow { --xy-background-color: #08070c; --xy-minimap-background-color: #100e17; --xy-minimap-mask-background-color: rgb(35 31 46 / 0.6); }
+/* Connection handles: a 36px invisible grab area around each dot, and a visible grow on hover. */
+.neura-handle { transition: transform 0.15s; }
+.neura-handle::after { content: ""; position: absolute; inset: -12px; border-radius: 9999px; }
+.neura-handle:hover, .neura-handle.connectingfrom, .neura-handle.connectingto { scale: 1.45; } /* `scale` composes with React Flow's own translate */
+.is-connecting .react-flow__node-population > div { transition: box-shadow 0.15s, border-color 0.15s; }
+.is-connecting .react-flow__node-population:hover > div { border-color: rgb(var(--sky-500)); box-shadow: 0 0 0 3px rgb(var(--sky-500) / 0.4); }
+.react-flow { --xy-background-color: rgb(var(--ink-950)); --xy-controls-button-background-color: rgb(var(--ink-900)); --xy-controls-button-background-color-hover: rgb(var(--ink-800)); --xy-controls-button-color: rgb(var(--slate-300)); --xy-controls-button-border-color: rgb(var(--ink-700)); --xy-edge-label-background-color: rgb(var(--ink-900)); }
 
 @keyframes dash { to { stroke-dashoffset: -20; } }
 
@@ -29,7 +163,7 @@ body { @apply bg-ink-950 font-sans text-slate-200 antialiased; }
 .spotlight { position: relative; isolation: isolate; overflow: hidden; }
 .spotlight::before {
   content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.35s;
-  background: radial-gradient(26rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--glow, #ff6a4d) 22%, transparent), transparent 70%);
+  background: radial-gradient(26rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--glow, rgb(var(--sky-500))) 22%, transparent), transparent 70%);
 }
 .spotlight:hover::before { opacity: 1; }
 

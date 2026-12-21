@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { prefersReducedMotion } from "../../lib/motion";
 
-const COLORS = ["#ff6a4d", "#f6b73c", "#22c3a6", "#8f7bf0", "#ec5fa6", "#5ea3f0"];
+const COLORS = ["coral", "gold", "teal-400", "violet-500", "rosy", "azure"].map((v) => `rgb(var(--${v}))`);
 
 /**
  * A headline whose letters are leaky integrate-and-fire neurons. The pointer
@@ -62,7 +62,7 @@ export default function SpikeText({ lines, className }: { lines: string[]; class
           c.glow *= 0.935;
           const drive = Math.min(1, c.v);
           c.el.style.fontVariationSettings = `"wdth" ${112 + drive * 8 + c.glow * 30}, "wght" ${780 + c.glow * 120}`;
-          c.el.style.color = c.glow > 0.02 ? `color-mix(in oklab, ${c.color} ${Math.min(100, c.glow * 190)}%, #f3eee6)` : "";
+          c.el.style.color = c.glow > 0.02 ? `color-mix(in oklab, ${c.color} ${Math.min(100, c.glow * 190)}%, rgb(var(--bone)))` : "";
         }
       });
     };

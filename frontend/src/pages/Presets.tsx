@@ -17,11 +17,11 @@ interface PresetSummary {
 }
 
 const GLOW: Record<string, string> = {
-  "winner-take-all": "#8f7bf0",
-  "central-pattern-generator": "#22c3a6",
-  "echo-state-network": "#5ea3f0",
-  "stdp-learning": "#ff6a4d",
-  "v1-column": "#ec5fa6",
+  "winner-take-all": "rgb(var(--violet-500))",
+  "central-pattern-generator": "rgb(var(--teal-400))",
+  "echo-state-network": "rgb(var(--azure))",
+  "stdp-learning": "rgb(var(--coral))",
+  "v1-column": "rgb(var(--rosy))",
 };
 
 export default function Presets() {

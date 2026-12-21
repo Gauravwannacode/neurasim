@@ -1,3 +1,4 @@
+import { Logo, ThemeToggle } from "../components/Logo";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { authConfigured } from "../lib/supabase";
@@ -11,11 +12,12 @@ export default function Login() {
   if (!loading && user) return <Navigate to={from} replace />;
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-[radial-gradient(46rem_26rem_at_50%_115%,rgba(255,106,77,0.22),transparent_70%)] p-6">
+    <div className="relative flex min-h-full items-center justify-center bg-[radial-gradient(46rem_26rem_at_50%_115%,rgb(var(--sky-500)/0.2),transparent_70%)] p-6">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-10 flex w-fit items-center gap-2 text-slate-300 hover:text-bone">
-          <img src="/favicon.svg" className="h-7 w-7" alt="" /> NeuraSim
+          <Logo className="h-7 w-7" /> NeuraSim
         </Link>
+        <div className="absolute right-4 top-4"><ThemeToggle /></div>
         <h1 className="display text-6xl text-bone">Come in.</h1>
         <p className="mb-8 mt-5 text-lg leading-relaxed text-slate-300">
           Sign in to put your name on reports, or walk straight in as a guest. Everything in the lab works either way.

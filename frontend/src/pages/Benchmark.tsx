@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { tok, useTheme } from "../lib/theme";
 import { annPredict, digit, evaluate, loadModel, rng, snnPredict, type LiveResult } from "../lib/mnistLive";
 import type { Data } from "plotly.js";
 import { getJSON, postSSE } from "../lib/api";
@@ -48,8 +49,6 @@ interface BenchmarkResult {
   };
 }
 
-const ANN_COLOR = "#817989";
-const SNN_COLOR = "#e0563c";
 
 function Card({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
@@ -62,7 +61,7 @@ function Card({ title, children, className }: { title: string; children: ReactNo
 
 function ModelColumn({ name, color, r, energy, ops }: { name: string; color: string; r: ModelResult; energy: [string, string]; ops: string }) {
   return (
-    <div className="rounded-xl border p-4" style={{ borderColor: `${color}55` }}>
+    <div className="rounded-xl border p-4" style={{ borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}>
       <h4 className="mb-3 flex items-center gap-2.5 text-lg font-semibold text-bone"><span className="h-3 w-3 rounded-full" style={{ background: color }} />{name}</h4>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Test accuracy" value={`${(r.accuracy * 100).toFixed(2)}%`} />
@@ -78,6 +77,7 @@ function ModelColumn({ name, color, r, energy, ops }: { name: string; color: str
 
 export default function Benchmark() {
   const [res, setRes] = useState<BenchmarkResult | null>(null);
+  const theme = useTheme();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ progress: number; message: string } | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -149,6 +149,8 @@ export default function Benchmark() {
   const charts = useMemo(() => {
     if (!res) return null;
     const { ann, snn, config } = res;
+    const ANN = tok("muted");
+    const SNN = tok("s3");
     const shown = example ?? res.example;
     const compare = (title: string, a: number, s: number, fmt: (v: number) => string): [Data[], ReturnType<typeof baseLayout>] => [
       [
@@ -156,7 +158,7 @@ export default function Benchmark() {
           type: "bar",
           x: ["ANN", "SNN"],
           y: [a, s],
-          marker: { color: [ANN_COLOR, SNN_COLOR] },
+          marker: { color: [ANN, SNN] },
           text: [fmt(a), fmt(s)],
           textposition: "auto",
           hoverinfo: "skip",
@@ -176,7 +178,7 @@ export default function Benchmark() {
           type: "bar",
           x: ["ANN<br>dense", "ANN<br>skip zeros", "SNN<br>synapses", "SNN<br>+ updates"],
           y: energyValues,
-          marker: { color: [ANN_COLOR, "#655e6d", SNN_COLOR, "#b8452f"] },
+          marker: { color: [ANN, tok("slate-600"), SNN, tok("sky-300")] },
           text: energyValues.map((v) => v.toFixed(0)),
           textposition: "auto",
           hoverinfo: "skip",
@@ -185,12 +187,12 @@ export default function Benchmark() {
       baseLayout({ showlegend: false, margin: { l: 48, r: 8, t: 8, b: 40 }, yaxis: { title: { text: "nJ per inference" } } }),
     ];
     const curves: Data[] = [
-      { type: "scatter", mode: "lines", y: ann.curve, x: ann.curve.map((_, i) => (i + 1) * 10), name: "ANN", line: { color: ANN_COLOR } },
-      { type: "scatter", mode: "lines", y: snn.curve, x: snn.curve.map((_, i) => (i + 1) * 10), name: "SNN", line: { color: SNN_COLOR } },
+      { type: "scatter", mode: "lines", y: ann.curve, x: ann.curve.map((_, i) => (i + 1) * 10), name: "ANN", line: { color: ANN } },
+      { type: "scatter", mode: "lines", y: snn.curve, x: snn.curve.map((_, i) => (i + 1) * 10), name: "SNN", line: { color: SNN } },
     ];
     const perClass: Data[] = [
-      { type: "bar", x: [...Array(10).keys()].map(String), y: ann.per_class, name: "ANN", marker: { color: ANN_COLOR } },
-      { type: "bar", x: [...Array(10).keys()].map(String), y: snn.per_class, name: "SNN", marker: { color: SNN_COLOR } },
+      { type: "bar", x: [...Array(10).keys()].map(String), y: ann.per_class, name: "ANN", marker: { color: ANN } },
+      { type: "bar", x: [...Array(10).keys()].map(String), y: snn.per_class, name: "SNN", marker: { color: SNN } },
     ];
     const img: Data[] = [
       {
@@ -203,17 +205,17 @@ export default function Benchmark() {
       } as unknown as Data,
     ];
     const inRaster: Data[] = [
-      { type: "scattergl", mode: "markers", x: shown.input_spikes.t, y: shown.input_spikes.id, name: "input (pixels)", marker: { size: 3, color: "#e8c27a" } },
+      { type: "scattergl", mode: "markers", x: shown.input_spikes.t, y: shown.input_spikes.id, name: "input (pixels)", marker: { size: 3, color: tok("in0") } },
     ];
     const hidRaster: Data[] = [
-      { type: "scattergl", mode: "markers", x: shown.hidden_spikes.t, y: shown.hidden_spikes.id, name: "hidden LIF", marker: { size: 3, color: SNN_COLOR } },
+      { type: "scattergl", mode: "markers", x: shown.hidden_spikes.t, y: shown.hidden_spikes.id, name: "hidden LIF", marker: { size: 3, color: SNN } },
     ];
     const outV: Data[] = shown.output_v.map((ys, digit) => ({
       type: "scatter",
       mode: "lines",
       y: ys,
       name: String(digit),
-      line: { width: digit === shown.pred_snn ? 3 : 1, color: digit === shown.pred_snn ? "#e0563c" : "#5d5666" },
+      line: { width: digit === shown.pred_snn ? 3 : 1, color: digit === shown.pred_snn ? SNN : tok("slate-600") },
     }));
     return {
       acc: compare("accuracy (%)", ann.accuracy * 100, snn.accuracy * 100, (v) => `${v.toFixed(1)}%`),
@@ -227,7 +229,8 @@ export default function Benchmark() {
       outV,
       T: config.timesteps,
     };
-  }, [res, example]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [res, example, theme]);
 
   const running = progress !== null;
 
@@ -301,8 +304,8 @@ export default function Benchmark() {
       {res && charts && (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <ModelColumn name="Conventional ANN (ReLU MLP)" color={ANN_COLOR} r={res.ann} ops="MACs / inference" energy={[`${res.ann.energy_zero_skipping_nj_per_sample.toFixed(0)}–${res.ann.energy_nj_per_sample.toFixed(0)} nJ`, "skipping zeros – fully dense"]} />
-            <ModelColumn name="Spiking NN (LIF, surrogate gradients)" color={SNN_COLOR} r={res.snn} ops="SynOps / inference" energy={[`${res.snn.energy_nj_per_sample.toFixed(0)}–${res.snn.energy_with_updates_nj_per_sample.toFixed(0)} nJ`, "synapses only – with neuron updates"]} />
+            <ModelColumn name="Conventional ANN (ReLU MLP)" color="rgb(var(--muted))" r={res.ann} ops="MACs / inference" energy={[`${res.ann.energy_zero_skipping_nj_per_sample.toFixed(0)}–${res.ann.energy_nj_per_sample.toFixed(0)} nJ`, "skipping zeros – fully dense"]} />
+            <ModelColumn name="Spiking NN (LIF, surrogate gradients)" color="rgb(var(--s3))" r={res.snn} ops="SynOps / inference" energy={[`${res.snn.energy_nj_per_sample.toFixed(0)}–${res.snn.energy_with_updates_nj_per_sample.toFixed(0)} nJ`, "synapses only – with neuron updates"]} />
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">

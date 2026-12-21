@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Data } from "plotly.js";
-import Plot, { GROUP_PALETTE, baseLayout } from "../components/viz/Plot";
+import Plot, { baseLayout } from "../components/viz/Plot";
+import { useTheme } from "../lib/theme";
 import { NumberField, SelectField } from "../components/builder/fields";
-import { inputShade } from "../lib/colors";
+import { inputHex, inputSymbol, seriesHex } from "../lib/colors";
 import { postSSE } from "../lib/api";
 import { useNetworkStore } from "../lib/store";
 import { useSimStore, type PinnedRun, type SimMeta } from "../lib/simStore";
@@ -51,6 +52,7 @@ function Sweep() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ctrl = useRef<AbortController | null>(null);
+  const theme = useTheme();
   useEffect(() => () => ctrl.current?.abort(), []);
   useEffect(() => {
     if (!target) return;
@@ -92,10 +94,11 @@ function Sweep() {
       Object.entries(shown?.names ?? {}).map(([id, name], i) => ({
         type: "scatter", mode: "lines+markers", name,
         x: points.map((p) => p.value), y: points.map((p) => p.rates[id]),
-        line: { width: 2, color: GROUP_PALETTE[(i % 6) + 1] }, marker: { size: 8 },
+        line: { width: 2, color: seriesHex(i) }, marker: { size: 8 },
         hovertemplate: `${name}<br>%{x}: %{y:.1f} Hz<extra></extra>`,
       })),
-    [points, shown],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [points, shown, theme],
   );
   const layout = useMemo(() => baseLayout({ margin: { l: 56, r: 16, t: 40, b: 48 }, xaxis: { title: { text: shown?.label ?? "" } }, yaxis: { title: { text: "mean firing rate (Hz)" }, rangemode: "tozero" } }), [shown]);
 
@@ -129,13 +132,15 @@ function raster(run: { meta: SimMeta; spikes: Record<string, { t: number[]; id: 
   let inp = 0;
   return run.meta.groups.map((g) => ({
     type: "scattergl", mode: "markers", name: g.label, x: run.spikes[g.id]?.t ?? [], y: run.spikes[g.id]?.id ?? [],
-    marker: { size: 3, color: g.kind === "input" ? inputShade(inp++) : GROUP_PALETTE[(pop++ % 6) + 1] },
+    marker: g.kind === "input" ? { size: 3, color: inputHex(inp), symbol: inputSymbol(inp++) } : { size: 3, color: seriesHex(pop++) },
     hovertemplate: `${g.label}<br>%{x:.1f} ms<extra></extra>`,
   }));
 }
 
 function RunCard({ title, run, span }: { title: string; run: PinnedRun; span: number }) {
-  const data = useMemo(() => raster(run), [run]);
+  const theme = useTheme();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => raster(run), [run, theme]);
   const layout = useMemo(() => baseLayout({ showlegend: false, xaxis: { title: { text: "time (ms)" }, range: [0, span] }, yaxis: { title: { text: "neuron" }, range: [-1, run.meta.n_neurons] } }), [run, span]);
   return (
     <section className="panel p-4">

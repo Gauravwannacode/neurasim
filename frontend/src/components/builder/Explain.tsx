@@ -158,7 +158,7 @@ export default function Explain() {
         );
       })}
       {network.synapses.map((s) => (
-        <Card key={s.id} id={s.id} kind="synapse" title={`${label(s.source)} → ${label(s.target)}`} color={s.weight < 0 ? "#5ea3f0" : "#ff6a4d"}>
+        <Card key={s.id} id={s.id} kind="synapse" title={`${label(s.source)} → ${label(s.target)}`} color={s.weight < 0 ? "rgb(var(--inh))" : "rgb(var(--exc))"}>
           {whatSynapseDoes(s, network).map((t) => <span key={t} className="block">{t}</span>)}
         </Card>
       ))}

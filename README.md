@@ -364,7 +364,7 @@ local development and public demos frictionless. Signed-in users' names appear o
 ## 4. Using NeuraSim
 
 * **Builder.** Add populations and inputs from the left palette. Drag from a node's right handle onto a population to
-  create a synapse. Select anything to edit it in the **Edit** tab; hover a node or link and click its **×** (or press
+  create a synapse; you can drop the link anywhere on the target box, or near its dot, and it snaps. Select anything to edit it in the **Edit** tab; hover a node or link and click its **×** (or press
   *Delete*) to remove it. The **What it does** tab explains every part in plain English and, after a run, shows how
   fast each one fired. Excitatory projections
   are drawn as warm arrows, inhibitory ones are blue and end in a dot, and plastic ones are animated dashes. After a run, nodes
@@ -377,6 +377,10 @@ local development and public demos frictionless. Signed-in users' names appear o
   *Compare two runs* shows a pinned run next to the latest one, with a table of differences.
 * **Shortcuts.** Ctrl+K opens the command palette; Ctrl+Z and Ctrl+Shift+Z undo and redo in the builder. **Tour** walks
   through the builder in four steps.
+* **Themes.** A light *forest* theme and the dark *brainbow* theme. By default NeuraSim matches your device; the theme
+  button in the header (or the command palette) switches it. Every colour comes from CSS variables in
+  `frontend/src/index.css`, and the chart colours are checked for colour-vision deficiency in both themes. Stimulus groups
+  also get different marker shapes, so they never rely on colour alone.
 * **Motion.** Animation follows your system's reduced-motion setting. Override it with the Motion switch on the landing
   page or from the command palette.
 * **Presets.** Each card explains the circuit and its biological inspiration and lists references. **Open in builder**

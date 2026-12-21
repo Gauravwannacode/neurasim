@@ -1,3 +1,4 @@
+import { Logo, ThemeToggle } from "./Logo";
 import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
@@ -23,7 +24,7 @@ export default function Layout() {
     <div className="flex h-full flex-col">
       <header className="relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink-700 bg-ink-950 px-4 py-2.5">
         <Link to="/" className="flex items-center gap-2 text-bone">
-          <img src="/favicon.svg" className="h-6 w-6" alt="" />
+          <Logo className="h-6 w-6" />
           <span className="text-lg font-semibold tracking-tight">NeuraSim</span>
         </Link>
         <nav className="order-last flex w-full overflow-x-auto sm:justify-center md:absolute md:left-1/2 md:order-none md:w-auto md:-translate-x-1/2" aria-label="Main">
@@ -41,6 +42,7 @@ export default function Layout() {
           </div>
         </nav>
         <div className="ml-auto flex items-center gap-2 text-sm">
+          <ThemeToggle />
           <button className="btn-ghost" onClick={() => setPalette(true)} aria-label="Open command palette">
             <span className="lg:inline">Search</span> <kbd className="hidden font-mono text-xs text-slate-400 lg:inline">Ctrl K</kbd>
           </button>

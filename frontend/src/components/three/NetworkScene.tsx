@@ -4,6 +4,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useSimStore } from "../../lib/simStore";
 import { useGroupColors } from "../viz/charts";
 import { prefersReducedMotion } from "../../lib/motion";
+import { tok, useTheme } from "../../lib/theme";
 
 const vertex = /* glsl */ `
   attribute vec3 tint; attribute float glow;
@@ -17,10 +18,13 @@ const vertex = /* glsl */ `
   }`;
 const fragment = /* glsl */ `
   varying vec3 vTint; varying float vGlow;
+  uniform float light;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     float a = smoothstep(0.7, 0.25, d) * (0.62 + vGlow) + exp(-d * d * 4.0) * vGlow;
-    gl_FragColor = vec4(mix(vTint, vec3(1.0, 0.96, 0.9), vGlow * smoothstep(0.5, 0.0, d) * 0.7), a * smoothstep(1.0, 0.8, d));
+    vec3 glowing = mix(vTint, vec3(1.0, 0.96, 0.9), vGlow * smoothstep(0.5, 0.0, d) * 0.7);
+    vec3 inked = mix(vTint, vTint * 0.82, vGlow);
+    gl_FragColor = vec4(mix(glowing, inked, light), min(1.0, a * smoothstep(1.0, 0.8, d) * (1.0 - light * 0.25)));
   }`;
 
 const FADE_MS = 9;
@@ -32,6 +36,7 @@ export default function NetworkScene() {
   const network = useSimStore((s) => s.network);
   const status = useSimStore((s) => s.status);
   const colors = useGroupColors();
+  const theme = useTheme();
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(80); // simulated ms per second
   const [failed, setFailed] = useState(false);
@@ -90,7 +95,7 @@ export default function NetworkScene() {
     geo.setAttribute("tint", new THREE.BufferAttribute(tint, 3));
     const glowAttr = new THREE.BufferAttribute(glow, 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute("glow", glowAttr);
-    const mat = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: { value: 1 } } });
+    const mat = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: theme === "forest" ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { px: { value: 1 }, light: { value: theme === "forest" ? 1 : 0 } } });
     const points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
     scene.add(points);
@@ -103,7 +108,7 @@ export default function NetworkScene() {
       const curve = s.source === s.target
         ? new THREE.CubicBezierCurve3(a, a.clone().add(new THREE.Vector3(1.6, 2.6, 0)), a.clone().add(new THREE.Vector3(-1.6, 2.6, 0)), b)
         : new THREE.QuadraticBezierCurve3(a, mid.add(new THREE.Vector3(0, 0, (s.weight < 0 ? -1 : 1) * 0.28 * a.distanceTo(b))), b);
-      const m = new THREE.MeshBasicMaterial({ color: s.weight < 0 ? "#5ea3f0" : "#ff6a4d", transparent: true, opacity: 0.3, depthWrite: false });
+      const m = new THREE.MeshBasicMaterial({ color: tok(s.weight < 0 ? "inh" : "exc"), transparent: true, opacity: 0.3, depthWrite: false });
       const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.03, 6), m);
       scene.add(mesh);
       tubes.push({ mesh, mat: m, source: s.source });
@@ -171,7 +176,7 @@ export default function NetworkScene() {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [meta, network, groups, colors]);
+  }, [meta, network, groups, colors, theme]);
 
   if (failed) return <p className="p-6 text-sm text-slate-400">This browser has WebGL turned off, so the 3D view is unavailable. The raster below shows the same spikes.</p>;
   return (
@@ -179,7 +184,7 @@ export default function NetworkScene() {
       <div ref={host} className="min-h-0 flex-1 cursor-grab overflow-hidden active:cursor-grabbing" aria-label="3D replay of the network" role="img" />
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <button className="btn-ghost w-20 justify-center" disabled={status === "running"} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
-        <input ref={slider} type="range" min={0} max={meta?.duration ?? 1} step={0.5} defaultValue={0} aria-label="Time in the run" className="min-w-[8rem] flex-1" style={{ accentColor: "#ff6a4d" }} onInput={(e) => { time.current = Number(e.currentTarget.value); setPlaying(false); }} />
+        <input ref={slider} type="range" min={0} max={meta?.duration ?? 1} step={0.5} defaultValue={0} aria-label="Time in the run" className="min-w-[8rem] flex-1" style={{ accentColor: "rgb(var(--sky-500))" }} onInput={(e) => { time.current = Number(e.currentTarget.value); setPlaying(false); }} />
         <span ref={label} className="w-20 text-right font-mono text-sm text-slate-300" />
         <select className="input w-auto py-1 text-xs" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Playback speed">
           <option value={25}>40× slower</option>

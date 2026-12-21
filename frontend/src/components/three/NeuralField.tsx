@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { prefersReducedMotion } from "../../lib/motion";
+import { tok, useTheme } from "../../lib/theme";
 
 const COLS = 104;
 const ROWS = 48;
 const N = COLS * ROWS;
-const PALETTE = ["#ff6a4d", "#f6b73c", "#22c3a6", "#8f7bf0", "#ec5fa6", "#5ea3f0"].map((c) => new THREE.Color(c));
+const ACCENTS = ["coral", "gold", "teal-400", "violet-500", "rosy", "azure"];
 
 const vertex = /* glsl */ `
   attribute vec3 tint; attribute float glow; attribute float size;
@@ -19,12 +20,16 @@ const vertex = /* glsl */ `
   }`;
 const fragment = /* glsl */ `
   varying vec3 vTint; varying float vGlow; varying float vFade;
+  uniform float light;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     float core = smoothstep(0.75, 0.15, d);
     float a = (core * (0.34 + 0.6 * vGlow) + (1.0 - d) * vGlow * 0.35) * vFade;
-    gl_FragColor = vec4(mix(vTint * 0.75, mix(vTint, vec3(1.0, 0.93, 0.84), core * 0.35), vGlow), a);
+    // Dark theme: spikes glow towards white (additive). Light theme: spikes deepen in colour (normal blending).
+    vec3 glowing = mix(vTint * 0.75, mix(vTint, vec3(1.0, 0.93, 0.84), core * 0.35), vGlow);
+    vec3 inked = mix(vTint, vTint * 0.8, vGlow);
+    gl_FragColor = vec4(mix(glowing, inked, light), a * (1.0 + light * 0.6));
   }`;
 
 /**
@@ -34,6 +39,7 @@ const fragment = /* glsl */ `
  */
 export default function NeuralField({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     const el = host.current!;
@@ -44,6 +50,8 @@ export default function NeuralField({ className }: { className?: string }) {
       return; // no WebGL: the page still works on its plain background
     }
     const still = prefersReducedMotion();
+    const light = theme === "forest";
+    const PALETTE = ACCENTS.map((name) => new THREE.Color(tok(name)));
     renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio));
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -77,7 +85,7 @@ export default function NeuralField({ className }: { className?: string }) {
     geo.setAttribute("size", new THREE.BufferAttribute(size, 1));
     const glowAttr = new THREE.BufferAttribute(glow, 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute("glow", glowAttr);
-    const mat = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: { value: 1 } } });
+    const mat = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, blending: light ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { px: { value: 1 }, light: { value: light ? 1 : 0 } } });
     const points = new THREE.Points(geo, mat);
     points.frustumCulled = false;
     scene.add(points);
@@ -190,7 +198,7 @@ export default function NeuralField({ className }: { className?: string }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [theme]);
 
   return <div ref={host} className={className} aria-hidden />;
 }

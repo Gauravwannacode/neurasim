@@ -1,18 +1,30 @@
 import { useMemo, useState } from "react";
 import type { Data } from "plotly.js";
-import { inputShade } from "../../lib/colors";
-import Plot, { GROUP_PALETTE, baseLayout } from "./Plot";
+import { inputHex, inputSymbol, seriesHex } from "../../lib/colors";
+import { tok, useTheme } from "../../lib/theme";
+import Plot, { baseLayout } from "./Plot";
 import { useSimStore } from "../../lib/simStore";
 
 export function useGroupColors() {
   const meta = useSimStore((s) => s.meta);
+  const theme = useTheme();
   return useMemo(() => {
     const out: Record<string, string> = {};
     let popIndex = 0;
     let inIndex = 0;
-    for (const g of meta?.groups ?? []) {
-      out[g.id] = g.kind === "input" ? inputShade(inIndex++) : GROUP_PALETTE[(popIndex++ % (GROUP_PALETTE.length - 1)) + 1];
-    }
+    for (const g of meta?.groups ?? []) out[g.id] = g.kind === "input" ? inputHex(inIndex++) : seriesHex(popIndex++);
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, theme]);
+}
+
+/** Marker shape per group: inputs get distinct shapes as a second cue beside colour. */
+function useGroupSymbols() {
+  const meta = useSimStore((s) => s.meta);
+  return useMemo(() => {
+    const out: Record<string, string> = {};
+    let inIndex = 0;
+    for (const g of meta?.groups ?? []) out[g.id] = g.kind === "input" ? inputSymbol(inIndex++) : "circle";
     return out;
   }, [meta]);
 }
@@ -24,6 +36,8 @@ export function SpikeRaster() {
   const spikes = useSimStore((s) => s.spikes);
   const version = useSimStore((s) => s.version);
   const colors = useGroupColors();
+  const symbols = useGroupSymbols();
+  const theme = useTheme();
 
   const data = useMemo<Data[]>(
     () =>
@@ -33,11 +47,11 @@ export function SpikeRaster() {
         name: g.label,
         x: spikes[g.id]?.t ?? [],
         y: spikes[g.id]?.id ?? [],
-        marker: { size: g.count > 400 ? 2 : 3, color: colors[g.id], line: { width: 0 } },
+        marker: { size: g.count > 400 ? 2 : 3, color: colors[g.id], symbol: symbols[g.id], line: { width: 0 } },
         hovertemplate: `${g.label}<br>t=%{x:.1f} ms<br>neuron %{y}<extra></extra>`,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [meta, spikes, colors, version],
+    [meta, spikes, colors, symbols, version],
   );
 
   const layout = useMemo(() => {
@@ -48,7 +62,7 @@ export function SpikeRaster() {
       xref: "paper" as const,
       y0: g.offset - 0.5,
       y1: g.offset - 0.5,
-      line: { color: "#383243", width: 1, dash: "dot" as const },
+      line: { color: tok("axis"), width: 1, dash: "dot" as const },
     }));
     return baseLayout({
       xaxis: { title: { text: "time (ms)" }, range: [0, meta?.duration ?? 100] },
@@ -57,7 +71,8 @@ export function SpikeRaster() {
       margin: { l: 52, r: 14, t: 56, b: 40 },
       legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom", bgcolor: "rgba(0,0,0,0)", font: { size: 11 }, itemsizing: "constant" },
     });
-  }, [meta]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, theme]);
 
   return <Plot data={data} layout={layout} />;
 }
@@ -74,6 +89,7 @@ export function VoltageTrace() {
   const [neuronSel, setNeuronSel] = useState<number | "all">(0);
   const pop = pops.find((p) => p.id === popSel) ?? pops[0];
   const ids = pop ? meta!.recorded[pop.id] : [];
+  const theme = useTheme();
 
   const data = useMemo<Data[]>(() => {
     if (!pop) return [];
@@ -85,11 +101,11 @@ export function VoltageTrace() {
       name: `neuron ${ids[i]}`,
       x: vTimes,
       y: traces[i],
-      line: { width: show.length > 1 ? 1 : 1.6, color: show.length > 1 ? GROUP_PALETTE[(k % 6) + 1] : "#e0563c" },
+      line: { width: show.length > 1 ? 1 : 1.6, color: show.length > 1 ? seriesHex(k) : tok("s3") },
       hovertemplate: "t=%{x:.1f} ms<br>V=%{y:.1f} mV<extra></extra>",
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pop, neuronSel, vTimes, vTraces, version, ids]);
+  }, [pop, neuronSel, vTimes, vTraces, version, ids, theme]);
 
   const layout = useMemo(() => {
     const vth = pop ? meta?.thresholds[pop.id] : undefined;
@@ -99,14 +115,15 @@ export function VoltageTrace() {
       showlegend: neuronSel === "all",
       shapes:
         vth !== undefined
-          ? [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: vth, y1: vth, line: { color: "#a39ba8", width: 1, dash: "dash" } }]
+          ? [{ type: "line", x0: 0, x1: 1, xref: "paper", y0: vth, y1: vth, line: { color: tok("chart-text"), width: 1, dash: "dash" } }]
           : [],
       annotations:
         vth !== undefined
-          ? [{ x: 1, xref: "paper", y: vth, text: "threshold", showarrow: false, xanchor: "right", yanchor: "bottom", font: { color: "#a39ba8", size: 10 } }]
+          ? [{ x: 1, xref: "paper", y: vth, text: "threshold", showarrow: false, xanchor: "right", yanchor: "bottom", font: { color: tok("chart-text"), size: 10 } }]
           : [],
     });
-  }, [meta, pop, neuronSel]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, pop, neuronSel, theme]);
 
   return (
     <div className="flex h-full flex-col">
@@ -137,6 +154,7 @@ export function ActivityHeatmap() {
   const rateTimes = useSimStore((s) => s.rateTimes);
   const rates = useSimStore((s) => s.rates);
   const version = useSimStore((s) => s.version);
+  const theme = useTheme();
 
   const data = useMemo<Data[]>(() => {
     const groups = meta?.groups ?? [];
@@ -147,10 +165,10 @@ export function ActivityHeatmap() {
         y: groups.map((g) => g.label),
         z: groups.map((g) => rates[g.id] ?? []),
         colorscale: [
-          [0, "#100e17"],
-          [0.35, "#5a2a22"],
-          [0.7, "#c4513a"],
-          [1, "#ffc2b0"],
+          [0, tok("heat0")],
+          [0.35, tok("heat1")],
+          [0.7, tok("heat2")],
+          [1, tok("heat3")],
         ],
         colorbar: { title: { text: "Hz", side: "right" }, thickness: 10, outlinewidth: 0, tickfont: { size: 10 } },
         hovertemplate: "%{y}<br>t=%{x:.0f} ms<br>%{z:.1f} Hz<extra></extra>",
@@ -159,7 +177,7 @@ export function ActivityHeatmap() {
       } as unknown as Data,
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, rateTimes, rates, version]);
+  }, [meta, rateTimes, rates, version, theme]);
 
   const layout = useMemo(
     () =>
@@ -186,6 +204,7 @@ export function WeightEvolution() {
   const [view, setView] = useState<"time" | "hist">("time");
   const plastic = meta?.plastic ?? [];
   const label = (id: string) => meta?.groups.find((g) => g.id === id)?.label ?? id;
+  const theme = useTheme();
 
   const data = useMemo<Data[]>(() => {
     if (view === "hist") {
@@ -193,15 +212,15 @@ export function WeightEvolution() {
         const h = summary?.weight_histograms[p.id];
         if (!h) return [];
         const centers = h.bins.slice(0, -1).map((b, i) => (b + h.bins[i + 1]) / 2);
-        const c = GROUP_PALETTE[(k % 6) + 1];
+        const c = seriesHex(k);
         return [
-          { type: "bar", x: centers, y: h.initial, name: `${label(p.source)}→${label(p.target)} initial`, marker: { color: "#817989" }, opacity: 0.7 },
+          { type: "bar", x: centers, y: h.initial, name: `${label(p.source)}→${label(p.target)} initial`, marker: { color: tok("muted") }, opacity: 0.7 },
           { type: "bar", x: centers, y: h.final, name: `${label(p.source)}→${label(p.target)} final`, marker: { color: c }, opacity: 0.8 },
         ] as Data[];
       });
     }
     return plastic.flatMap((p, k) => {
-      const c = GROUP_PALETTE[(k % 6) + 1];
+      const c = seriesHex(k);
       const lines: Data[] = (samples[p.id] ?? []).map((ys, i) => ({
         type: "scatter",
         mode: "lines",
@@ -225,7 +244,7 @@ export function WeightEvolution() {
       return lines;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plastic, times, means, samples, summary, view, version]);
+  }, [plastic, times, means, samples, summary, view, version, theme]);
 
   const layout = useMemo(
     () =>
@@ -246,7 +265,7 @@ export function WeightEvolution() {
     <div className="flex h-full flex-col">
       <div className="flex gap-1 pb-1">
         {(["time", "hist"] as const).map((v) => (
-          <button key={v} className={`btn py-0.5 text-xs ${view === v ? "bg-ink-600 text-white" : "text-slate-400"}`} onClick={() => setView(v)} disabled={v === "hist" && !summary}>
+          <button key={v} className={`btn py-0.5 text-xs ${view === v ? "bg-ink-600 text-bone" : "text-slate-400"}`} onClick={() => setView(v)} disabled={v === "hist" && !summary}>
             {v === "time" ? "Over time" : "Initial vs final"}
           </button>
         ))}
@@ -273,6 +292,7 @@ export function EnergyCompare() {
   const synops = useSimStore((s) => s.synops);
   const synopsTimes = useSimStore((s) => s.synopsTimes);
   useSimStore((s) => s.version);
+  useTheme();
 
   // Live estimate while running; exact figures from the server once done.
   const tNow = synopsTimes[synopsTimes.length - 1] ?? 0;
@@ -292,7 +312,7 @@ export function EnergyCompare() {
       orientation: "h",
       y: ["ANN (dense MACs)", "SNN (event SynOps)"],
       x: [annNj, snnNj],
-      marker: { color: ["#817989", "#e0563c"] },
+      marker: { color: [tok("muted"), tok("s3")] },
       text: [`${fmt(annNj)} nJ`, `${fmt(snnNj)} nJ`],
       textposition: "auto",
       hovertemplate: "%{y}: %{x:.3g} nJ<extra></extra>",

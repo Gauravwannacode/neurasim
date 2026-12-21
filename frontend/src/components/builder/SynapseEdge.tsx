@@ -33,7 +33,7 @@ export const SynapseEdge = memo(function SynapseEdge(props: EdgeProps<SynapseFlo
         ? feedbackPath(sourceX, sourceY, targetX, targetY)
         : getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   const inhibitory = (data?.weight ?? 0) < 0;
-  const color = inhibitory ? "#5ea3f0" : "#ff6a4d";
+  const color = inhibitory ? "rgb(var(--inh))" : "rgb(var(--exc))";
   const width = Math.min(6, 1.2 + Math.abs(data?.weight ?? 1) * 0.35);
 
   return (
@@ -87,10 +87,10 @@ export function EdgeMarkers() {
     <svg style={{ position: "absolute", width: 0, height: 0 }}>
       <defs>
         <marker id="excitatory-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff6a4d" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="rgb(var(--exc))" />
         </marker>
         <marker id="inhibitory-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
-          <circle cx="5" cy="5" r="4" fill="#5ea3f0" />
+          <circle cx="5" cy="5" r="4" fill="rgb(var(--inh))" />
         </marker>
       </defs>
     </svg>

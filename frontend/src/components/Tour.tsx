@@ -42,7 +42,7 @@ export default function Tour({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={step.title}>
       {box ? (
-        <motion.div className="pointer-events-none absolute rounded-2xl border-2 border-sky-500 shadow-[0_0_0_9999px_rgba(4,3,8,0.72)]" initial={false} animate={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8 }} transition={{ type: "spring", stiffness: 260, damping: 30 }} />
+        <motion.div className="pointer-events-none absolute rounded-2xl border-2 border-sky-500 shadow-[0_0_0_9999px_rgb(var(--scrim)/0.72)]" initial={false} animate={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8 }} transition={{ type: "spring", stiffness: 260, damping: 30 }} />
       ) : (
         <div className="absolute inset-0 bg-black/70" />
       )}

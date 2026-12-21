@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useNetworkStore } from "../../lib/store";
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, type Edge, type EdgeProps } from "@xyflow/react";
 
 export type SynapseEdgeData = {
@@ -51,7 +52,7 @@ export const SynapseEdge = memo(function SynapseEdge(props: EdgeProps<SynapseFlo
       />
       <EdgeLabelRenderer>
         <div
-          className={`nodrag nopan pointer-events-auto absolute rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${
+          className={`nodrag nopan pointer-events-auto absolute flex items-center rounded-md border py-0.5 pl-1.5 pr-0.5 font-mono text-[10px] ${
             selected ? "border-white/60 bg-ink-700" : "border-ink-600 bg-ink-900/90"
           }`}
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, color }}
@@ -60,6 +61,18 @@ export const SynapseEdge = memo(function SynapseEdge(props: EdgeProps<SynapseFlo
           {data?.learnedWeight !== undefined && <span className="text-emerald-300"> → {data.learnedWeight.toFixed(2)}</span>}
           <span className="text-slate-400"> · {data?.delay}ms · p={data?.p}</span>
           {data?.stdp && <span className="text-fuchsia-300"> · STDP</span>}
+          <button
+            type="button"
+            title="Delete this connection"
+            aria-label="Delete this connection"
+            className="ml-1.5 rounded px-1 text-slate-300 hover:bg-rose-500 hover:text-white"
+            onClick={(e) => {
+              e.stopPropagation();
+              useNetworkStore.getState().removeSynapse(id);
+            }}
+          >
+            ×
+          </button>
         </div>
       </EdgeLabelRenderer>
     </>

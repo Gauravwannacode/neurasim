@@ -4,7 +4,6 @@ import {
   Background,
   BackgroundVariant,
   Controls,
-  MiniMap,
   applyNodeChanges,
   useReactFlow,
   type Connection,
@@ -14,7 +13,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useNetworkStore } from "../../lib/store";
-import { DEFAULT_WEIGHT, MODEL_COLORS, makeSynapse, type Network } from "../../lib/network";
+import { DEFAULT_WEIGHT, makeSynapse, type Network } from "../../lib/network";
 import { nodeTypes } from "./nodes";
 import { EdgeMarkers, edgeTypes, type SynapseFlowEdge } from "./SynapseEdge";
 
@@ -143,12 +142,6 @@ export default function NetworkCanvas({ rates, learnedWeights }: Props) {
       >
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#2b2637" />
         <Controls position="bottom-left" />
-        <MiniMap
-          pannable
-          zoomable
-          className="!hidden !bg-ink-900 lg:!block"
-          nodeColor={(n) => (n.type === "spikeInput" ? "#f6b73c" : MODEL_COLORS[(n.data as { model: keyof typeof MODEL_COLORS }).model])}
-        />
       </ReactFlow>
     </div>
   );

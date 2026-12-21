@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+
+type Tab = "edit" | "explain";
 import { useNetworkStore } from "../../lib/store";
 import {
   DEFAULT_PARAMS,
@@ -12,6 +14,7 @@ import {
   type Population,
   type Synapse,
 } from "../../lib/network";
+import Explain from "./Explain";
 import { parsePatternFile } from "../../lib/pattern";
 import { Field, NumberField, Section, SelectField, TextField } from "./fields";
 
@@ -260,6 +263,7 @@ export default function Inspector() {
   const selection = useNetworkStore((s) => s.selection);
   const network = useNetworkStore((s) => s.network);
   const { removeNode, removeSynapse } = useNetworkStore.getState();
+  const [tab, setTab] = useState<Tab>("edit");
 
   let body = <NetworkPanel />;
   if (selection?.kind === "population") {
@@ -274,7 +278,22 @@ export default function Inspector() {
   }
 
   return (
-    <aside className="flex h-full w-80 shrink-0 flex-col overflow-y-auto border-l border-ink-700 bg-ink-900">
+    <aside className="flex h-full w-80 shrink-0 flex-col border-l border-ink-700 bg-ink-900">
+      <div className="flex gap-1 border-b border-ink-700 p-2" role="tablist" aria-label="Side panel">
+        {([["edit", "Edit"], ["explain", "What it does"]] as const).map(([id, name]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={`flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition ${tab === id ? "bg-bone text-ink-950" : "text-slate-400 hover:text-bone"}`}
+            onClick={() => setTab(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      {tab === "explain" ? <Explain /> : <>
       {body}
       {selection && (
         <div className="px-4 py-3">
@@ -286,6 +305,8 @@ export default function Inspector() {
           </button>
         </div>
       )}
+      </>}
+      </div>
     </aside>
   );
 }

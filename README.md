@@ -394,9 +394,11 @@ local development and public demos frictionless. Signed-in users' names appear o
 | **STDP learning** | With identical 20 Hz rates, synapses from the *correlated* afferents strengthen and those from the *random* afferents weaken. |
 | **V1 column** | Thalamic input (100-600 ms) drives L4 first, then L2/3, then the bursting L5 output layer. |
 
+![Two circuit cards from the landing page, the echo state network and STDP learning, each replaying spikes from a real run](docs/circuits.png)
 ![Builder with the Winner-Take-All circuit and the What it does tab explaining each part](docs/builder.png)
 ![Dashboard with the 3D replay of the V1 column](docs/dashboard.png)
 ![Sweeping the bias of one group in the Winner-Take-All circuit: as it rises, the competitors fall silent](docs/sweep.png)
+![Comparing two Winner-Take-All runs with seeds 7 and 99: spike rasters side by side and a table of rate differences](docs/compare.png)
 
 * **Import/Export.** **Export JSON** writes the exact network, and **Import** accepts that file or any preset file.
 

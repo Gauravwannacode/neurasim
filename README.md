@@ -364,7 +364,9 @@ local development and public demos frictionless. Signed-in users' names appear o
 ## 4. Using NeuraSim
 
 * **Builder.** Add populations and inputs from the left palette. Drag from a node's right handle onto a population to
-  create a synapse. Select anything to edit it in the inspector, and press *Delete* to remove it. Excitatory projections
+  create a synapse. Select anything to edit it in the **Edit** tab; hover a node or link and click its **×** (or press
+  *Delete*) to remove it. The **What it does** tab explains every part in plain English and, after a run, shows how
+  fast each one fired. Excitatory projections
   are drawn as warm arrows, inhibitory ones are blue and end in a dot, and plastic ones are animated dashes. After a run, nodes
   glow according to their firing rate, and STDP edges show their learned mean weight.
 * **Dashboard.** Choose a playback speed and press **Run**. The raster, voltage traces, activity heatmap, weight chart
@@ -432,7 +434,12 @@ rests on data that is itself sparse and temporal (event cameras, audio, neural r
 in line with Pfeiffer & Pfeil (2018). The training-set size and epoch count were raised once, for both models, after an
 initial short run; the test set was not used to select anything else.
 
-You can retrain from the UI (**↻ Retrain both**, which streams progress over SSE) when PyTorch is installed on the server,
+**Test both in your browser** runs the two trained networks on 1,000 bundled test digits without any server, and
+**Try another digit** shows one digit's spikes. The browser copy of the spiking network reproduces Norse's spikes
+exactly when given the same random numbers, and its predictions for the regular network match PyTorch on all 1,000
+digits. Running `python -m app.benchmark.mnist` retrains both and re-exports these files to `frontend/public/benchmark/`.
+
+You can also retrain from the UI (**Retrain on server**, which streams progress over SSE) when PyTorch is installed on the server,
 or by running `python -m app.benchmark.mnist [--epochs 5 --train-size 30000 --timesteps 32 --hidden 256]`.
 
 ---

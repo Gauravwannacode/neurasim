@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { annPredict, digit, evaluate, loadModel, rng, snnPredict, type LiveResult } from "../lib/mnistLive";
 import type { Data } from "plotly.js";
 import { getJSON, postSSE } from "../lib/api";
 import Plot, { baseLayout } from "../components/viz/Plot";
@@ -80,6 +81,49 @@ export default function Benchmark() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ progress: number; message: string } | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
+  const [live, setLive] = useState<LiveResult | null>(null);
+  const [liveDone, setLiveDone] = useState<number | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [example, setExample] = useState<BenchmarkResult["example"] | null>(null);
+  const liveCtrl = useRef<AbortController | null>(null);
+  useEffect(() => () => liveCtrl.current?.abort(), []);
+
+  async function runLive() {
+    liveCtrl.current?.abort();
+    const ctrl = new AbortController();
+    liveCtrl.current = ctrl;
+    setLiveError(null);
+    setLiveDone(0);
+    try {
+      const model = await loadModel();
+      const result = await evaluate(model, model.manifest.count, setLiveDone, ctrl.signal, (Date.now() & 0x7fffffff) || 1);
+      setLive(result);
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setLiveError(`The test could not run: ${(e as Error).message}`);
+    } finally {
+      if (liveCtrl.current === ctrl) setLiveDone(null);
+    }
+  }
+
+  async function anotherDigit() {
+    try {
+      const model = await loadModel();
+      const i = Math.floor(Math.random() * model.manifest.count);
+      const x = digit(model, i);
+      const run = snnPredict(model, x, rng((Date.now() & 0x7fffffff) || 1), true);
+      setExample({
+        image: Array.from(x),
+        label: model.manifest.labels[i],
+        pred_ann: annPredict(model, x).pred,
+        pred_snn: run.pred,
+        input_spikes: run.input,
+        hidden_spikes: run.hiddenRaster,
+        output_v: run.outV,
+      });
+    } catch (e) {
+      setLiveError(`Could not load the digits: ${(e as Error).message}`);
+    }
+  }
 
   useEffect(() => {
     getJSON<BenchmarkResult>("/benchmark").then(setRes).catch((e) => setLoadError((e as Error).message));
@@ -104,7 +148,8 @@ export default function Benchmark() {
 
   const charts = useMemo(() => {
     if (!res) return null;
-    const { ann, snn, example, config } = res;
+    const { ann, snn, config } = res;
+    const shown = example ?? res.example;
     const compare = (title: string, a: number, s: number, fmt: (v: number) => string): [Data[], ReturnType<typeof baseLayout>] => [
       [
         {
@@ -150,7 +195,7 @@ export default function Benchmark() {
     const img: Data[] = [
       {
         type: "heatmap",
-        z: Array.from({ length: 28 }, (_, r) => example.image.slice(r * 28, r * 28 + 28)).reverse(),
+        z: Array.from({ length: 28 }, (_, r) => shown.image.slice(r * 28, r * 28 + 28)).reverse(),
         colorscale: "Greys",
         reversescale: true,
         showscale: false,
@@ -158,17 +203,17 @@ export default function Benchmark() {
       } as unknown as Data,
     ];
     const inRaster: Data[] = [
-      { type: "scattergl", mode: "markers", x: example.input_spikes.t, y: example.input_spikes.id, name: "input (pixels)", marker: { size: 3, color: "#c98500" } },
+      { type: "scattergl", mode: "markers", x: shown.input_spikes.t, y: shown.input_spikes.id, name: "input (pixels)", marker: { size: 3, color: "#e8c27a" } },
     ];
     const hidRaster: Data[] = [
-      { type: "scattergl", mode: "markers", x: example.hidden_spikes.t, y: example.hidden_spikes.id, name: "hidden LIF", marker: { size: 3, color: SNN_COLOR } },
+      { type: "scattergl", mode: "markers", x: shown.hidden_spikes.t, y: shown.hidden_spikes.id, name: "hidden LIF", marker: { size: 3, color: SNN_COLOR } },
     ];
-    const outV: Data[] = example.output_v.map((ys, digit) => ({
+    const outV: Data[] = shown.output_v.map((ys, digit) => ({
       type: "scatter",
       mode: "lines",
       y: ys,
       name: String(digit),
-      line: { width: digit === example.pred_snn ? 3 : 1, color: digit === example.pred_snn ? "#34d399" : "#475569" },
+      line: { width: digit === shown.pred_snn ? 3 : 1, color: digit === shown.pred_snn ? "#e0563c" : "#5d5666" },
     }));
     return {
       acc: compare("accuracy (%)", ann.accuracy * 100, snn.accuracy * 100, (v) => `${v.toFixed(1)}%`),
@@ -182,7 +227,7 @@ export default function Benchmark() {
       outV,
       T: config.timesteps,
     };
-  }, [res]);
+  }, [res, example]);
 
   const running = progress !== null;
 
@@ -198,9 +243,16 @@ export default function Benchmark() {
         </div>
         <div className="ml-auto flex items-center gap-2">
           {res && <span className="text-xs text-slate-500">results from {new Date(res.created_at).toLocaleString()} · SNN via {res.snn_backend}</span>}
-          <button className="btn-ghost" onClick={rerun} disabled={running || (res !== null && !res.can_run)} title={res && !res.can_run ? "PyTorch is not installed on the server" : undefined}>
-            {running ? "Training…" : "Retrain both"}
-          </button>
+          {liveDone !== null ? (
+            <button className="btn-danger" onClick={() => liveCtrl.current?.abort()}>Stop the test</button>
+          ) : (
+            <button className="btn-primary" onClick={runLive}>{live ? "Run the test again" : "Test both in your browser"}</button>
+          )}
+          {res?.can_run && (
+            <button className="btn-ghost" onClick={rerun} disabled={running} title="Retrains both networks on the server (needs PyTorch there)">
+              {running ? "Training…" : "Retrain on server"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -215,6 +267,33 @@ export default function Benchmark() {
           </div>
         </div>
       )}
+      {liveDone !== null && (
+        <div className="panel p-3" role="status">
+          <div className="mb-1 flex justify-between text-sm text-slate-300">
+            <span>Running both networks on {liveDone} of 1,000 handwritten digits, in your browser…</span>
+            <span className="font-mono">{Math.round(liveDone / 10)}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded bg-ink-700">
+            <div className="h-full bg-sky-400 transition-all" style={{ width: `${liveDone / 10}%` }} />
+          </div>
+        </div>
+      )}
+      {live && liveDone === null && (
+        <section className="panel p-5" aria-live="polite">
+          <h2 className="font-semibold text-bone">Measured just now in your browser, on {live.digits.toLocaleString()} test digits</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="ANN accuracy" value={`${(live.annAccuracy * 100).toFixed(1)}%`} sub={`${live.annMs.toFixed(2)} ms per digit here`} />
+            <Stat label="SNN accuracy" value={`${(live.snnAccuracy * 100).toFixed(1)}%`} sub={`${live.snnMs.toFixed(2)} ms per digit here`} />
+            <Stat label="ANN energy" value={`${live.energy.annSkip.toFixed(0)}–${live.energy.annDense.toFixed(0)} nJ`} sub="skipping zeros – fully dense" />
+            <Stat label="SNN energy" value={`${live.energy.snnSynapses.toFixed(0)}–${live.energy.snnFull.toFixed(0)} nJ`} sub="synapses only – with neuron updates" />
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Each digit became about {live.inputSpikes.toFixed(0)} input spikes, and hidden neurons fired at {live.hiddenRateHz.toFixed(0)} Hz. Spikes are random, so the SNN&apos;s
+            accuracy moves by about half a point from run to run; the ANN gives the same answer every time. The full report below covers 5,000 digits.
+          </p>
+        </section>
+      )}
+      {liveError && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">{liveError}</div>}
       {(runError || (loadError && !res)) && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">{runError ?? loadError}</div>
       )}
@@ -276,7 +355,8 @@ export default function Benchmark() {
             </Card>
           </div>
 
-          <Card title={`One test digit through the SNN (label ${res.example.label}; SNN predicts ${res.example.pred_snn}, ANN predicts ${res.example.pred_ann})`}>
+          <Card title={`One test digit through the SNN (it is a ${(example ?? res.example).label}; the SNN says ${(example ?? res.example).pred_snn}, the ANN says ${(example ?? res.example).pred_ann})`}>
+            <button className="btn-ghost mb-3" onClick={anotherDigit}>Try another digit</button>
             <div className="grid gap-4 lg:grid-cols-4">
               <div className="h-56"><Plot data={charts.img} layout={baseLayout({ showlegend: false, margin: { l: 8, r: 8, t: 8, b: 8 }, xaxis: { visible: false }, yaxis: { visible: false, scaleanchor: "x" } })} /></div>
               <div className="h-56"><Plot data={charts.inRaster} layout={baseLayout({ showlegend: false, xaxis: { title: { text: "time step (ms)" }, range: [-0.5, charts.T] }, yaxis: { title: { text: "pixel" } } })} /></div>

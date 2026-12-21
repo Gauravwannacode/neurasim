@@ -37,6 +37,9 @@ from pathlib import Path
 from ..engine.energy import E_AC_PJ, E_MAC_PJ
 
 RESULTS_PATH = Path(__file__).with_name("results.json")
+# Trained weights and test digits served with the website, so it can run both models live.
+BROWSER_DIR = Path(__file__).resolve().parents[3] / "frontend" / "public" / "benchmark"
+BROWSER_DIGITS = 1000
 ProgressFn = Callable[[str, float, str, dict | None], None]
 
 
@@ -66,6 +69,7 @@ def run_benchmark(
     seed: int = 0,
     data_dir: str | None = None,
     progress: ProgressFn | None = None,
+    export_dir: Path | None = None,
 ) -> dict:
     import torch
     import torch.nn as nn
@@ -298,6 +302,10 @@ def run_benchmark(
             "output_v": [[round(v, 4) for v in row] for row in vout[:, 0].T.tolist()],
         }
 
+    if export_dir is not None:
+        report("export", 0.99, "Saving models for the website", None)
+        export_for_browser(export_dir, ann, snn, x_test[:BROWSER_DIGITS], y_test[:BROWSER_DIGITS], ann_pred[:BROWSER_DIGITS],
+                           {"hidden": hidden, "timesteps": timesteps, "f_max_hz": f_max_hz, "dt_ms": dt * 1000, "backend": backend})
     report("done", 1.0, "Finished", None)
     return {
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -321,6 +329,39 @@ def run_benchmark(
     }
 
 
+def export_for_browser(out: Path, ann, snn, x, y, ann_pred, config: dict) -> None:
+    """Write float32 weights, uint8 digits and a manifest that frontend/src/lib/mnistLive.ts reads.
+
+    The SNN's neurons follow Norse's LIFCell and LICell defaults (tau_mem 10 ms,
+    tau_syn 5 ms, threshold 1, reset 0); the manifest records them so the browser
+    copy of the dynamics can be checked against this file.
+    """
+    import numpy as np
+
+    out.mkdir(parents=True, exist_ok=True)
+    layers = []
+    chunks = []
+    offset = 0
+    for model, name in ((ann, "ann"), (snn, "snn")):
+        for layer in ("fc1", "fc2"):
+            for part in ("weight", "bias"):
+                arr = getattr(getattr(model, layer), part).detach().cpu().numpy().astype("<f4")
+                layers.append({"name": f"{name}.{layer}.{part}", "shape": list(arr.shape), "offset": offset})
+                offset += arr.size
+                chunks.append(arr.ravel())
+    (out / "weights.bin").write_bytes(np.concatenate(chunks).tobytes())
+    (out / "digits.bin").write_bytes((x.numpy() * 255).round().astype(np.uint8).tobytes())
+    manifest = {
+        **config,
+        "count": int(len(y)),
+        "labels": [int(v) for v in y],
+        "ann_reference_accuracy": float((ann_pred == y).float().mean()),
+        "neuron": {"tau_mem_ms": 10, "tau_syn_ms": 5, "v_th": 1.0, "v_reset": 0.0, "readout": "max membrane of leaky integrators"},
+        "layers": layers,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Train and compare an SNN and an ANN on MNIST.")
     ap.add_argument("--train-size", type=int, default=30_000)
@@ -335,7 +376,7 @@ def main() -> None:
 
     res = run_benchmark(
         train_size=args.train_size, test_size=args.test_size, epochs=args.epochs,
-        timesteps=args.timesteps, hidden=args.hidden, progress=show,
+        timesteps=args.timesteps, hidden=args.hidden, progress=show, export_dir=BROWSER_DIR,
     )
     RESULTS_PATH.write_text(json.dumps(res), encoding="utf-8")
     a, s = res["ann"], res["snn"]

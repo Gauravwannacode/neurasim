@@ -7,12 +7,14 @@ import {
   applyNodeChanges,
   useReactFlow,
   type Connection,
+  type FinalConnectionState,
   type EdgeChange,
   type Node,
   type NodeChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useNetworkStore } from "../../lib/store";
+import { useTheme } from "../../lib/theme";
 import { DEFAULT_WEIGHT, makeSynapse, type Network } from "../../lib/network";
 import { nodeTypes } from "./nodes";
 import { EdgeMarkers, edgeTypes, type SynapseFlowEdge } from "./SynapseEdge";
@@ -53,6 +55,7 @@ export default function NetworkCanvas({ rates, learnedWeights }: Props) {
   const selection = useNetworkStore((s) => s.selection);
   const { select, moveNode, removeNode, removeSynapse, addSynapse } = useNetworkStore.getState();
   const { fitView } = useReactFlow();
+  const theme = useTheme();
   const nodeCount = network.populations.length + network.inputs.length;
 
   // Nodes are kept locally so React Flow can track drag positions and measured sizes;
@@ -117,13 +120,29 @@ export default function NetworkCanvas({ rates, learnedWeights }: Props) {
     [network.populations, addSynapse],
   );
 
+  // Smarter connecting: dropping a link anywhere on a population's box connects to it,
+  // not only on the exact handle. Dragging backwards from an input handle works too.
+  const [connecting, setConnecting] = useState(false);
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      setConnecting(false);
+      if (state.isValid || !state.fromNode) return;
+      const point = "changedTouches" in event ? event.changedTouches[0] : event;
+      const overId = document.elementFromPoint(point.clientX, point.clientY)?.closest(".react-flow__node")?.getAttribute("data-id");
+      if (!overId || overId === state.fromNode.id) return;
+      const backwards = state.fromHandle?.type === "target";
+      onConnect({ source: backwards ? overId : state.fromNode.id, target: backwards ? state.fromNode.id : overId, sourceHandle: null, targetHandle: null });
+    },
+    [onConnect],
+  );
+
   const isValidConnection = useCallback(
     (c: Connection | SynapseFlowEdge) => network.populations.some((p) => p.id === c.target),
     [network.populations],
   );
 
   return (
-    <div className="relative h-full w-full">
+    <div className={`relative h-full w-full ${connecting ? "is-connecting" : ""}`}>
       <EdgeMarkers />
       <ReactFlow
         nodes={nodes}
@@ -133,14 +152,17 @@ export default function NetworkCanvas({ rates, learnedWeights }: Props) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onConnectStart={() => setConnecting(true)}
+        onConnectEnd={onConnectEnd}
+        connectionRadius={56}
         isValidConnection={isValidConnection}
         onPaneClick={() => select(null)}
         deleteKeyCode={["Backspace", "Delete"]}
-        colorMode="dark"
+        colorMode={theme === "forest" ? "light" : "dark"}
         fitView
         minZoom={0.2}
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#2b2637" />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="rgb(var(--dots))" />
         <Controls position="bottom-left" />
       </ReactFlow>
     </div>

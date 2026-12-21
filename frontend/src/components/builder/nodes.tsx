@@ -53,10 +53,10 @@ export const PopulationNode = memo(function PopulationNode({ id, data, selected 
       className={`group relative w-48 rounded-xl border bg-ink-900 px-3 py-2 shadow-lg transition ${
         selected ? "border-white/70 ring-2 ring-sky-400/40" : "border-ink-600"
       }`}
-      style={{ boxShadow: data.rateHz ? `0 0 ${Math.min(30, data.rateHz)}px ${color}55` : undefined }}
+      style={{ boxShadow: data.rateHz ? `0 0 ${Math.min(30, data.rateHz)}px color-mix(in srgb, ${color} 35%, transparent)` : undefined }}
     >
       <DeleteButton id={id} label={data.label} selected={selected} />
-      <Handle type="target" position={Position.Left} className="!h-3 !w-3 !border-2 !border-ink-950 !bg-slate-300" />
+      <Handle type="target" position={Position.Left} className="neura-handle !h-4 !w-4 !border-2 !border-ink-950 !bg-slate-300" />
       <div className="flex items-center gap-2">
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
         <span className="truncate text-sm font-semibold">{data.label}</span>
@@ -70,7 +70,7 @@ export const PopulationNode = memo(function PopulationNode({ id, data, selected 
       {data.rateHz !== undefined && (
         <div className="text-right font-mono text-[10px] text-slate-400">{data.rateHz.toFixed(1)} Hz</div>
       )}
-      <Handle type="source" position={Position.Right} className="!h-3 !w-3 !border-2 !border-ink-950 !bg-sky-400" />
+      <Handle type="source" position={Position.Right} className="neura-handle !h-4 !w-4 !border-2 !border-ink-950 !bg-sky-400" />
     </div>
   );
 });
@@ -92,8 +92,8 @@ export const InputNode = memo(function InputNode({ id, data, selected }: NodePro
         <span>n = {data.count}</span>
         {data.kind !== "pattern" && <span>{data.rateHz} Hz</span>}
       </div>
-      <SpikeGlyph color="#e8c27a" density={data.kind === "pattern" ? 6 : data.rateHz / 3} />
-      <Handle type="source" position={Position.Right} className="!h-3 !w-3 !border-2 !border-ink-950 !bg-amber-300" />
+      <SpikeGlyph color="rgb(var(--in0))" density={data.kind === "pattern" ? 6 : data.rateHz / 3} />
+      <Handle type="source" position={Position.Right} className="neura-handle !h-4 !w-4 !border-2 !border-ink-950 !bg-amber-300" />
     </div>
   );
 });

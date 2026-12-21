@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Gauravwannacode/neurasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Gauravwannacode/neurasim/actions/workflows/ci.yml)
 
-![The NeuraSim landing page: "Think in spikes." above a sheet of simulated neurons](docs/landing.png)
+![The NeuraSim landing page in the light forest theme: "Think in spikes." above a sheet of simulated neurons](docs/landing.png)
 
 NeuraSim is a full-stack, browser-based laboratory for **spiking neural networks (SNNs)**, the biologically realistic
 "third generation" of neural networks (Maass, 1997). In an SNN, neurons communicate with discrete, all-or-nothing
@@ -394,6 +394,7 @@ local development and public demos frictionless. Signed-in users' names appear o
 | **STDP learning** | With identical 20 Hz rates, synapses from the *correlated* afferents strengthen and those from the *random* afferents weaken. |
 | **V1 column** | Thalamic input (100-600 ms) drives L4 first, then L2/3, then the bursting L5 output layer. |
 
+![Builder with the Winner-Take-All circuit and the What it does tab explaining each part](docs/builder.png)
 ![Dashboard with the 3D replay of the V1 column](docs/dashboard.png)
 ![Sweeping the bias of one group in the Winner-Take-All circuit: as it rises, the competitors fall silent](docs/sweep.png)
 
